@@ -1019,10 +1019,18 @@ public class MainActivity extends Activity {
         int contentW = W - 2 * M;
         int innerW = W - 2 * innerM;
 
-        int colNoX = innerM;
-        int colNameX = 48;
-        int colNameW = 284;
-        int colQtyRightX = W - innerM;
+        // Centered narrower table with generous left/right margin so book name & count stay easy to track
+        int tableM = 64;
+        int tableRight = W - tableM;
+        int tableW = W - 2 * tableM;
+        int tablePad = 8;
+        int tNoX = tableM + tablePad;        // 72
+        int tColSep1 = tableM + 36;          // 100 (between క్ర.సం and గ్రంథం పేరు)
+        int tNameX = tColSep1 + 6;           // 106
+        int tColSep2 = tableRight - 40;      // 296 (between గ్రంథం పేరు and సంఖ్య)
+        int tNameW = tColSep2 - tNameX - 6;  // 184
+        int tQtyRightX = tableRight - tablePad; // 328
+        int tInnerW = tableW - 2 * tablePad; // 256
 
         if (c != null) c.drawColor(Color.WHITE);
 
@@ -1056,9 +1064,16 @@ public class MainActivity extends Activity {
         pLine.setColor(Color.rgb(200, 200, 200));
         pLine.setStrokeWidth(1f);
 
-        Paint pRowSep = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pRowSep.setColor(Color.rgb(235, 238, 245));
-        pRowSep.setStrokeWidth(0.6f);
+        Paint pTableBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pTableBorder.setColor(Color.rgb(203, 213, 225));
+        pTableBorder.setStrokeWidth(0.8f);
+
+        Paint pColHairline = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pColHairline.setColor(Color.rgb(222, 228, 238));
+        pColHairline.setStrokeWidth(0.7f);
+
+        Paint pAltRow = new Paint();
+        pAltRow.setColor(Color.rgb(244, 247, 252));
 
         int y = 14;
 
@@ -1077,7 +1092,7 @@ public class MainActivity extends Activity {
         // Customer Info Section (wrapped cleanly so long values never clip horizontally)
         if (c != null) {
             c.drawText("వివరములు:", innerM, y + 10, pBold);
-            c.drawText("తేదీ: " + dateStr, colQtyRightX, y + 10, pDate);
+            c.drawText("తేదీ: " + dateStr, W - innerM, y + 10, pDate);
         }
         y += 15;
 
@@ -1090,7 +1105,7 @@ public class MainActivity extends Activity {
         y += infoRow2.getHeight() + 7;
 
         if (c != null) c.drawLine(M, y, W - M, y, pLine);
-        y += 8;
+        y += 10;
 
         int grandCount = 0;
         int serialNo = 1;
@@ -1123,6 +1138,8 @@ public class MainActivity extends Activity {
 
             int langSubCount = 0;
             boolean sectionHeaderDrawn = false;
+            int sectionRowsTopY = 0;
+            int rowIdx = 0;
             int pdfLangColor = langColors[i];
             String pdfLangHeader = pdfLangTitles[i];
 
@@ -1142,43 +1159,53 @@ public class MainActivity extends Activity {
 
                 if (!sectionHeaderDrawn) {
                     if (c != null) {
-                        c.drawRect(M, y, W - M, y + 18, pLangBg);
+                        c.drawRect(tableM, y, tableRight, y + 18, pLangBg);
                         c.drawText(pdfLangHeader, W / 2f, y + 13, pLangTxt);
                     }
                     y += 20;
 
                     if (c != null) {
-                        c.drawRect(M, y, W - M, y + 18, pHeaderBg);
-                        c.drawText("క్ర.సం", colNoX, y + 13, pHeaderLeft);
-                        c.drawText("గ్రంథం పేరు", colNameX, y + 13, pHeaderLeft);
-                        c.drawText("సంఖ్య", colQtyRightX, y + 13, pHeaderRight);
+                        c.drawRect(tableM, y, tableRight, y + 18, pHeaderBg);
+                        c.drawText("క్ర.సం", tNoX, y + 13, pHeaderLeft);
+                        c.drawText("గ్రంథం పేరు", tNameX, y + 13, pHeaderLeft);
+                        c.drawText("సంఖ్య", tQtyRightX, y + 13, pHeaderRight);
                     }
-                    y += 23;
+                    y += 18;
+                    sectionRowsTopY = y;
                     sectionHeaderDrawn = true;
-                } else {
-                    if (c != null) c.drawLine(M, y - 2, W - M, y - 2, pRowSep);
-                    y += 2;
                 }
 
                 langSubCount += b.qty;
                 grandCount += b.qty;
 
-                StaticLayout nameLayout = makeStaticLayout(b.name, tpRowName, colNameW, Layout.Alignment.ALIGN_NORMAL);
+                StaticLayout nameLayout = makeStaticLayout(b.name, tpRowName, tNameW, Layout.Alignment.ALIGN_NORMAL);
+                int rowBoxH = nameLayout.getHeight() + 8;
+
                 if (c != null) {
-                    float baseY = y + nameLayout.getLineBaseline(0);
-                    c.drawText(String.valueOf(serialNo), colNoX, baseY, tpRowName);
-                    drawStaticLayout(c, nameLayout, colNameX, y);
-                    c.drawText(String.valueOf(b.qty), colQtyRightX, baseY, pRowRight);
+                    if (rowIdx % 2 == 1) {
+                        c.drawRect(tableM, y, tableRight, y + rowBoxH, pAltRow);
+                    }
+                    float baseY = y + 4 + nameLayout.getLineBaseline(0);
+                    c.drawText(String.valueOf(serialNo), tNoX, baseY, tpRowName);
+                    drawStaticLayout(c, nameLayout, tNameX, y + 4);
+                    c.drawText(String.valueOf(b.qty), tQtyRightX, baseY, pRowRight);
+                    c.drawLine(tableM, y + rowBoxH, tableRight, y + rowBoxH, pTableBorder);
                 }
                 serialNo++;
+                rowIdx++;
+                y += rowBoxH;
+            }
 
-                y += nameLayout.getHeight() + 5;
+            if (sectionHeaderDrawn && c != null) {
+                // Frame left/right table walls and faint column dividers
+                c.drawLine(tableM, sectionRowsTopY, tableM, y, pTableBorder);
+                c.drawLine(tableRight, sectionRowsTopY, tableRight, y, pTableBorder);
+                c.drawLine(tColSep1, sectionRowsTopY, tColSep1, y, pColHairline);
+                c.drawLine(tColSep2, sectionRowsTopY, tColSep2, y, pColHairline);
             }
 
             if (sectionHeaderDrawn && activeLanguagesCount > 1) {
-                if (c != null) c.drawLine(M, y, W - M, y, pLine);
-                y += 13;
-
+                y += 14;
                 if (c != null) {
                     Paint pSubLeft = new Paint(Paint.ANTI_ALIAS_FLAG);
                     pSubLeft.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
@@ -1188,21 +1215,19 @@ public class MainActivity extends Activity {
                     Paint pSubRight = new Paint(pSubLeft);
                     pSubRight.setTextAlign(Paint.Align.RIGHT);
 
-                    c.drawText(pdfLangHeader + " మొత్తం:", colNoX, y, pSubLeft);
-                    c.drawText(String.format(Locale.US, "%,d", langSubCount) + " గ్రంథములు", colQtyRightX, y, pSubRight);
+                    c.drawText(pdfLangHeader + " మొత్తం:", tNoX, y, pSubLeft);
+                    c.drawText(String.format(Locale.US, "%,d", langSubCount) + " గ్రంథములు", tQtyRightX, y, pSubRight);
                 }
                 y += 12;
             }
         }
 
-        // Grand Total Quantity Box at bottom
-        y += 2;
-        if (c != null) c.drawLine(M, y, W - M, y, pLine);
-        y += 6;
+        // Grand Total Quantity Box aligned to table width
+        y += 8;
 
         Paint pGrandLeft = new Paint(Paint.ANTI_ALIAS_FLAG);
         pGrandLeft.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        pGrandLeft.setTextSize(10.5f);
+        pGrandLeft.setTextSize(10f);
         pGrandLeft.setColor(purple);
 
         Paint pGrandRight = new Paint(pGrandLeft);
@@ -1210,19 +1235,19 @@ public class MainActivity extends Activity {
 
         String grandLabel = "మొత్తం అన్ని గ్రంథములు:";
         String grandQtyStr = String.format(Locale.US, "%,d", grandCount) + " గ్రంథములు";
-        boolean singleGrandRow = pGrandLeft.measureText(grandLabel) + pGrandRight.measureText(grandQtyStr) + 12 <= innerW;
-        int boxH = singleGrandRow ? 24 : 40;
+        boolean singleGrandRow = pGrandLeft.measureText(grandLabel) + pGrandRight.measureText(grandQtyStr) + 10 <= tInnerW;
+        int boxH = singleGrandRow ? 24 : 38;
 
         if (c != null) {
             Paint pTotalBg = new Paint();
             pTotalBg.setColor(Color.rgb(243, 238, 255));
-            c.drawRect(M, y, W - M, y + boxH, pTotalBg);
+            c.drawRect(tableM, y, tableRight, y + boxH, pTotalBg);
             if (singleGrandRow) {
-                c.drawText(grandLabel, colNoX, y + 16, pGrandLeft);
-                c.drawText(grandQtyStr, colQtyRightX, y + 16, pGrandRight);
+                c.drawText(grandLabel, tNoX, y + 16, pGrandLeft);
+                c.drawText(grandQtyStr, tQtyRightX, y + 16, pGrandRight);
             } else {
-                c.drawText(grandLabel, colNoX, y + 15, pGrandLeft);
-                c.drawText(grandQtyStr, colQtyRightX, y + 32, pGrandRight);
+                c.drawText(grandLabel, tNoX, y + 15, pGrandLeft);
+                c.drawText(grandQtyStr, tQtyRightX, y + 31, pGrandRight);
             }
         }
 
